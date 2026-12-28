@@ -2925,7 +2925,7 @@ ${detail}
             try {
                 localStorage.setItem('mumu_portfolio_works_v1', JSON.stringify(portfolioWorks));
             } catch (e) {}
-            pushDataToGoogleSheet('saveSettings', { key: 'portfolioWorks', value: JSON.stringify(portfolioWorks) });
+            pushDataToGoogleSheet('syncPortfolio', { works: portfolioWorks });
         }
 
         function buildPortfolioPreviewHTML(work, isLarge = false) {
@@ -2996,14 +2996,14 @@ ${detail}
                 const img = new Image();
                 img.onload = function() {
                     const canvas = document.createElement('canvas');
-                    const maxW = 800;
+                    const maxW = 480;
                     const scale = img.width > maxW ? maxW / img.width : 1;
                     canvas.width = img.width * scale;
                     canvas.height = img.height * scale;
                     const ctx = canvas.getContext('2d');
                     ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
                     const urlInput = document.getElementById('admin-work-image');
-                    if (urlInput) urlInput.value = canvas.toDataURL('image/jpeg', 0.85);
+                    if (urlInput) urlInput.value = canvas.toDataURL('image/jpeg', 0.65);
                     playCuteClick("G6");
                     showToast(`เลือกรูปตัวอย่างงาน "${file.name}" เรียบร้อยแล้ว ✨`);
                 };
@@ -3690,6 +3690,7 @@ ${detail}
 
             try {
                 await pushDataToGoogleSheet('syncProducts', { products: storeProductsList });
+                await pushDataToGoogleSheet('syncPortfolio', { works: portfolioWorks });
                 await pushDataToGoogleSheet('saveSettings', { key: 'productCategories', value: JSON.stringify(productCategoriesList) });
                 await pushDataToGoogleSheet('saveSettings', { key: 'portfolioWorks', value: JSON.stringify(portfolioWorks) });
                 await pushDataToGoogleSheet('saveSettings', { key: 'paymentSettings', value: JSON.stringify(storePaymentSettings) });
@@ -3896,6 +3897,21 @@ ${detail}
                     } catch (e) {}
                     renderProductCategoriesUI();
                     renderStoreProducts();
+                }
+
+                if (Array.isArray(data.portfolio) && data.portfolio.length > 0) {
+                    portfolioWorks = data.portfolio.map(w => ({
+                        id: String(w.Work_ID || ('work_' + Date.now())),
+                        title: String(w['ชื่อตัวอย่างเว็บ'] || ''),
+                        tag: String(w['ป้ายกำกับ'] || 'WEBSITE / SHOP'),
+                        demoUrl: String(w['ลิงก์ตัวอย่าง'] || ''),
+                        imageUrl: String(w['รูปภาพ'] || ''),
+                        desc: String(w['รายละเอียด'] || '')
+                    }));
+                    try {
+                        localStorage.setItem('mumu_portfolio_works_v1', JSON.stringify(portfolioWorks));
+                    } catch (e) {}
+                    renderPortfolioGallery();
                 }
 
                 if (Array.isArray(data.settings)) {
